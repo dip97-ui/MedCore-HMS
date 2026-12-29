@@ -24,3 +24,6 @@ TestResults/
 
 # OS
 .DS_Store
+node_modules.pnpm-old/
+out-tsc/
+.angular/
