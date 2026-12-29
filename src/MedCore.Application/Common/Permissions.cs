@@ -60,7 +60,7 @@ public static class Permissions
         ],
         [Role.LabTechnician] =
         [
-            PatientsRead, AppointmentsRead, LabRead, LabWrite, EmrRead
+            PatientsRead, AppointmentsRead, LabRead, LabWrite, LabApprove, EmrRead
         ],
         [Role.Pharmacist] =
         [
