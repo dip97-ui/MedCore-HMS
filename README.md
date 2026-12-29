@@ -48,7 +48,9 @@ docker compose up -d --build
 ```
 
 The API comes up on <http://localhost:8080> with Swagger at <http://localhost:8080/api/docs>.
-The database is migrated and seeded on first start (`Seed__Enabled=true`).
+On a fresh volume the seeder applies the EF migration and then fills the demo dataset
+(`Seed__Enabled=true`). The Angular client is built separately (`cd web && pnpm install && pnpm build`);
+the Nginx edge in this stack proxies the API and the notification hub.
 
 ### Locally
 

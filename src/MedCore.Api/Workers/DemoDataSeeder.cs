@@ -25,6 +25,15 @@ public static class DemoDataSeeder
 
         db.BypassTenantFilter = true;
 
+        // The schema has to exist before anything can be seeded. Applying the
+        // migration here means `docker compose up` works against an empty volume
+        // without a separate deploy step. SQL Server only: the integration tests
+        // run on SQLite, which has no migration history for this model.
+        if (db.Database.IsSqlServer())
+        {
+            await db.Database.MigrateAsync();
+        }
+
         if (await db.Hospitals.AnyAsync())
         {
             logger.LogInformation("Demo data already present, skipping seed");
