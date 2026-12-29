@@ -18,6 +18,20 @@ export class ApiService {
     return response.data;
   }
 
+  /** Paged endpoints: data plus the page metadata the API returns alongside it. */
+  async getPage<T>(
+    url: string,
+    params?: Record<string, string | number | boolean | undefined | null>
+  ): Promise<{ items: T; meta: { page: number; limit: number; total: number; totalPages: number } }> {
+    const response = await firstValueFrom(
+      this.http.get<Envelope<T>>(url, { params: toParams(params) })
+    );
+    return {
+      items: response.data,
+      meta: response.meta ?? { page: 1, limit: response.data instanceof Array ? response.data.length : 0, total: 0, totalPages: 1 }
+    };
+  }
+
   async post<T>(url: string, body: unknown = {}): Promise<T> {
     const response = await firstValueFrom(this.http.post<Envelope<T>>(url, body));
     return response.data;
