@@ -1,0 +1,53 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: medcore-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-Your_password123}"
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: src/MedCore.Api/Dockerfile
+    container_name: medcore-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=MedCore;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Your_password123};TrustServerCertificate=True;Encrypt=False"
+      Jwt__Secret: "${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef0123456789abcdef}"
+      Email__ResendApiKey: "${RESEND_API_KEY:-}"
+      Sms__TwilioAccountSid: "${TWILIO_ACCOUNT_SID:-}"
+      Sms__TwilioAuthToken: "${TWILIO_AUTH_TOKEN:-}"
+      Seed__Enabled: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - api-uploads:/app/var/uploads
+
+  nginx:
+    image: nginx:alpine
+    container_name: medcore-edge
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  mssql-data:
+  api-uploads:

@@ -1,0 +1,26 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Local state
+var/
+*.log
+.env
+.env.*
+!.env.example
+
+# Test output
+coverage/
+TestResults/
+*.trx
+
+# OS
+.DS_Store

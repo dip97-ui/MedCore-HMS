@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MedCore.Api/MedCore.Api.csproj" />
+    <Project Path="src/MedCore.Application/MedCore.Application.csproj" />
+    <Project Path="src/MedCore.Domain/MedCore.Domain.csproj" />
+    <Project Path="src/MedCore.Infrastructure/MedCore.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MedCore.IntegrationTests/MedCore.IntegrationTests.csproj" />
+    <Project Path="tests/MedCore.UnitTests/MedCore.UnitTests.csproj" />
+  </Folder>
+</Solution>
