@@ -17,6 +17,7 @@ namespace MedCore.Application.Services;
 /// </summary>
 public class BillingService(
     IInvoiceRepository invoices,
+    IPaymentRepository payments,
     IPatientRepository patients,
     IAppointmentRepository appointments,
     NotificationService notifications,
@@ -68,7 +69,6 @@ public class BillingService(
         foreach (var item in request.Items)
             invoice.AddItem(item.Category, item.Description, item.Quantity, item.UnitPrice, item.RefId);
 
-        invoices.Update(invoice);
         await unitOfWork.SaveChangesAsync(ct);
         return await MapAsync(invoiceId, ct);
     }
@@ -126,8 +126,7 @@ public class BillingService(
 
         await unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            await invoices.AddAsync(invoice, ct);
-            invoice.Payments.Add(payment);
+            await payments.AddAsync(payment, ct);
             invoices.Update(invoice);
             await unitOfWork.SaveChangesAsync(ct);
             return true;

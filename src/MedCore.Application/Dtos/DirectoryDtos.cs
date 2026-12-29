@@ -6,16 +6,16 @@ namespace MedCore.Application.Dtos;
 public record AddressDto(string Line1, string? Line2, string City, string State, string PostalCode, string Country = "IN");
 
 public record CreateHospitalRequest(
-    [property: Required, MaxLength(120)] string Name,
-    [property: Required, MaxLength(60)] string Slug,
-    [property: Required, EmailAddress] string Email,
-    [property: Required, Phone] string Phone,
+    [Required, MaxLength(120)] string Name,
+    [Required, MaxLength(60)] string Slug,
+    [Required, EmailAddress] string Email,
+    [Required, Phone] string Phone,
     string? RegistrationNo,
     AddressDto? Address,
-    [property: Required, EmailAddress] string AdminEmail,
-    [property: Required, MaxLength(60)] string AdminFirstName,
-    [property: Required, MaxLength(60)] string AdminLastName,
-    [property: Required, MinLength(10)] string AdminPassword);
+    [Required, EmailAddress] string AdminEmail,
+    [Required, MaxLength(60)] string AdminFirstName,
+    [Required, MaxLength(60)] string AdminLastName,
+    [Required, MinLength(10)] string AdminPassword);
 
 public record UpdateHospitalRequest(string? Name, string? Email, string? Phone, AddressDto? Address);
 
@@ -33,8 +33,8 @@ public record HospitalDto(
     int DoctorCount);
 
 public record CreateDepartmentRequest(
-    [property: Required, MaxLength(80)] string Name,
-    [property: Required, MaxLength(12)] string Code,
+    [Required, MaxLength(80)] string Name,
+    [Required, MaxLength(12)] string Code,
     string? Description);
 
 public record UpdateDepartmentRequest(string? Name, string? Description, bool? IsActive);
@@ -42,7 +42,7 @@ public record UpdateDepartmentRequest(string? Name, string? Description, bool? I
 public record DepartmentDto(Guid Id, string Name, string Code, string? Description, bool IsActive, int DoctorCount);
 
 public record CreateRoomRequest(
-    [property: Required, MaxLength(20)] string RoomNo,
+    [Required, MaxLength(20)] string RoomNo,
     RoomType Type,
     int Capacity,
     Guid? DepartmentId,
@@ -51,14 +51,14 @@ public record CreateRoomRequest(
 public record RoomDto(Guid Id, string RoomNo, RoomType Type, int Capacity, int OccupiedBeds, decimal DailyRate, string? Department);
 
 public record CreateDoctorRequest(
-    [property: Required, EmailAddress] string Email,
-    [property: Required, MaxLength(60)] string FirstName,
-    [property: Required, MaxLength(60)] string LastName,
-    [property: Phone] string? Phone,
+    [Required, EmailAddress] string Email,
+    [Required, MaxLength(60)] string FirstName,
+    [Required, MaxLength(60)] string LastName,
+    [Phone] string? Phone,
     Guid? DepartmentId,
-    [property: Required, MaxLength(80)] string Specialisation,
-    [property: Required, MaxLength(40)] string LicenseNo,
-    [property: Required, MaxLength(120)] string Qualification,
+    [Required, MaxLength(80)] string Specialisation,
+    [Required, MaxLength(40)] string LicenseNo,
+    [Required, MaxLength(120)] string Qualification,
     int ExperienceYears,
     decimal ConsultationFee,
     string? Bio,
@@ -90,18 +90,18 @@ public record DoctorDto(
 
 public record AvailabilityWindowDto(int DayOfWeek, int StartMinute, int EndMinute, int SlotMinutes);
 
-public record SetAvailabilityRequest([property: Required] IReadOnlyList<AvailabilityWindowDto> Windows);
+public record SetAvailabilityRequest([Required] IReadOnlyList<AvailabilityWindowDto> Windows);
 
 public record SlotDto(DateTimeOffset Start, DateTimeOffset End, bool Available);
 
 public record CreatePatientRequest(
-    [property: Required, MaxLength(60)] string FirstName,
-    [property: Required, MaxLength(60)] string LastName,
-    [property: Required] DateOnly DateOfBirth,
+    [Required, MaxLength(60)] string FirstName,
+    [Required, MaxLength(60)] string LastName,
+    [Required] DateOnly DateOfBirth,
     Gender Gender,
     string? BloodGroup,
-    [property: Phone] string? Phone,
-    [property: EmailAddress] string? Email,
+    [Phone] string? Phone,
+    [EmailAddress] string? Email,
     string? EmergencyName,
     string? EmergencyPhone,
     string? InsuranceProvider,
@@ -142,4 +142,4 @@ public record PatientDetailDto(
 
 public record AllergyDto(Guid Id, string Allergen, string? Reaction, string? Severity);
 
-public record AddAllergyRequest([property: Required, MaxLength(80)] string Allergen, string? Reaction, string? Severity);
+public record AddAllergyRequest([Required, MaxLength(80)] string Allergen, string? Reaction, string? Severity);

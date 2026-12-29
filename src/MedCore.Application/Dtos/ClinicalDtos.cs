@@ -7,7 +7,7 @@ public record BookAppointmentRequest(
     Guid PatientId,
     Guid DoctorId,
     Guid? DepartmentId,
-    [property: Required] DateTimeOffset Start,
+    [Required] DateTimeOffset Start,
     AppointmentType Type = AppointmentType.Opd,
     string? Reason = null);
 
@@ -39,7 +39,7 @@ public record VitalsInput(
 
 public record CreateMedicalRecordRequest(
     Guid AppointmentId,
-    [property: Required, MaxLength(500)] string ChiefComplaint,
+    [Required, MaxLength(500)] string ChiefComplaint,
     string? Symptoms,
     string? Diagnosis,
     IReadOnlyList<string>? Icd10Codes,
@@ -75,18 +75,18 @@ public record MedicalRecordDto(
 
 public record PrescriptionItemInput(
     Guid? MedicineId,
-    [property: Required, MaxLength(120)] string MedicineName,
+    [Required, MaxLength(120)] string MedicineName,
     MedicineForm Form,
-    [property: Required, MaxLength(40)] string Dosage,
+    [Required, MaxLength(40)] string Dosage,
     DoseFrequency Frequency,
-    [property: Range(1, 365)] int DurationDays,
-    [property: Range(1, 1000)] int Quantity,
+    [Range(1, 365)] int DurationDays,
+    [Range(1, 1000)] int Quantity,
     string? Instructions);
 
 public record CreatePrescriptionRequest(
     Guid MedicalRecordId,
     string? Instructions,
-    [property: Required, MinLength(1)] IReadOnlyList<PrescriptionItemInput> Items);
+    [Required, MinLength(1)] IReadOnlyList<PrescriptionItemInput> Items);
 
 public record PrescriptionItemDto(
     Guid Id, string MedicineName, MedicineForm Form, string Dosage, DoseFrequency Frequency,
@@ -105,19 +105,19 @@ public record PrescriptionDto(
     bool PdfAvailable);
 
 public record CreateMedicineRequest(
-    [property: Required, MaxLength(120)] string Name,
+    [Required, MaxLength(120)] string Name,
     string? GenericName,
     MedicineForm Form,
-    [property: Required, MaxLength(40)] string Strength,
+    [Required, MaxLength(40)] string Strength,
     string Unit,
-    [property: Range(0, 100000)] int ReorderLevel,
-    [property: Range(0, 1000000)] decimal UnitPrice);
+    [Range(0, 100000)] int ReorderLevel,
+    [Range(0, 1000000)] decimal UnitPrice);
 
 public record AddMedicineBatchRequest(
-    [property: Required, MaxLength(40)] string BatchNo,
+    [Required, MaxLength(40)] string BatchNo,
     DateOnly? ManufacturedOn,
-    [property: Required] DateOnly ExpiryDate,
-    [property: Range(1, 1000000)] int Quantity,
+    [Required] DateOnly ExpiryDate,
+    [Range(1, 1000000)] int Quantity,
     decimal UnitCost,
     decimal Mrp);
 
@@ -138,12 +138,12 @@ public record CreateLabOrderRequest(
     Guid? MedicalRecordId,
     Guid PatientId,
     LabOrderPriority Priority,
-    [property: Required, MinLength(1)] IReadOnlyList<string> TestCodes,
+    [Required, MinLength(1)] IReadOnlyList<string> TestCodes,
     string? Notes);
 
 public record RecordLabResultRequest(
     Guid LabOrderItemId,
-    [property: Required, MaxLength(80)] string Value,
+    [Required, MaxLength(80)] string Value,
     string? Unit,
     string? Notes,
     LabResultFlag? Flag);
@@ -152,9 +152,11 @@ public record LabResultDto(
     Guid Id, string TestName, string TestCode, string Value, string? Unit,
     decimal? ReferenceLow, decimal? ReferenceHigh, LabResultFlag Flag, string? Notes, DateTimeOffset EnteredAt);
 
+public record LabOrderItemDto(Guid Id, string TestCode, string TestName, LabOrderStatus Status);
+
 public record LabOrderDto(
     Guid Id, Guid PatientId, string PatientName, string DoctorName, LabOrderStatus Status,
     LabOrderPriority Priority, DateTimeOffset OrderedAt, DateTimeOffset? ApprovedAt,
-    IReadOnlyList<string> Tests, IReadOnlyList<LabResultDto> Results);
+    IReadOnlyList<LabOrderItemDto> Items, IReadOnlyList<LabResultDto> Results);
 
 public record LabTestDto(Guid Id, string Code, string Name, string Category, string? Unit, decimal? ReferenceLow, decimal? ReferenceHigh, decimal Price);

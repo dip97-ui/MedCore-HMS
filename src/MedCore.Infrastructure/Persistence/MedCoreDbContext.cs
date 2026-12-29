@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using MedCore.Application.Abstractions;
 using MedCore.Domain;
 using MedCore.Domain.Entities;
+using MedCore.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -59,6 +60,12 @@ public class MedCoreDbContext(DbContextOptions<MedCoreDbContext> options, ICurre
         typeof(LabOrder), typeof(Hospital), typeof(Department)
     ];
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
+        base.ConfigureConventions(configurationBuilder);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MedCoreDbContext).Assembly);
@@ -72,28 +79,21 @@ public class MedCoreDbContext(DbContextOptions<MedCoreDbContext> options, ICurre
         {
             var hospitalProperty = entityType.FindProperty(nameof(Appointment.HospitalId));
             if (hospitalProperty is null) continue;
+            if (typeof(ISharedCatalogue).IsAssignableFrom(entityType.ClrType)) continue;
 
             var parameter = Expression.Parameter(entityType.ClrType, "e");
-            var bypass = Expression.Property(Expression.Constant(this), nameof(BypassTenantFilter));
-            var tenant = Expression.Property(Expression.Constant(this), nameof(TenantId));
-            var property = Expression.Call(
-                typeof(EF), nameof(EF.Property), [typeof(Guid?)], parameter,
-                Expression.Constant(nameof(Appointment.HospitalId)));
+            var context = Expression.Constant(this);
+            var bypass = Expression.Property(context, nameof(BypassTenantFilter));
+            var tenant = Expression.Property(context, nameof(TenantId));
 
-            // The filter only bites once a tenant is resolved: sign-in and
-            // platform-level reads run before that, and are guarded by
-            // authorization instead.
-            var noTenant = Expression.Equal(Expression.Convert(tenant, typeof(Guid?)), Expression.Constant(null, typeof(Guid?)));
-            Expression body;
-            if (hospitalProperty.ClrType == typeof(Guid))
-            {
-                var equals = Expression.Equal(Expression.Convert(property, typeof(Guid)), Expression.Convert(tenant, typeof(Guid)));
-                body = Expression.OrElse(Expression.OrElse(bypass, noTenant), equals);
-            }
-            else
-            {
-                body = Expression.OrElse(Expression.OrElse(bypass, noTenant), Expression.Equal(property, Expression.Convert(tenant, typeof(Guid?))));
-            }
+            // Always compare as Guid? so a null tenant (sign-in, platform admin,
+            // seed) does not throw when the filter is evaluated.
+            var hospitalId = Expression.Convert(
+                Expression.Property(parameter, nameof(Appointment.HospitalId)), typeof(Guid?));
+
+            var noTenant = Expression.Equal(tenant, Expression.Constant(null, typeof(Guid?)));
+            var sameTenant = Expression.Equal(hospitalId, tenant);
+            var body = Expression.OrElse(Expression.OrElse(bypass, noTenant), sameTenant);
 
             modelBuilder.Entity(entityType.ClrType).HasQueryFilter(Expression.Lambda(body, parameter));
         }

@@ -92,7 +92,6 @@ public class PharmacyService(
             Mrp = request.Mrp
         });
 
-        medicines.Update(medicine);
         await unitOfWork.SaveChangesAsync(ct);
         return Map(medicine, today);
     }

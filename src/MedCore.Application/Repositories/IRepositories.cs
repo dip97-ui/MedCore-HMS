@@ -76,11 +76,19 @@ public interface ILabOrderRepository : IRepository<LabOrder>
     Task<LabOrder?> FindWithResultsAsync(Guid id, CancellationToken ct = default);
 }
 
+public interface ILabResultRepository : IRepository<LabResult>
+{
+}
+
 public interface IInvoiceRepository : IRepository<Invoice>
 {
     Task<Invoice?> FindWithItemsAsync(Guid id, CancellationToken ct = default);
     Task<string> NextInvoiceNoAsync(Guid hospitalId, CancellationToken ct = default);
     Task<Invoice?> FindByAppointmentAsync(Guid appointmentId, CancellationToken ct = default);
+}
+
+public interface IPaymentRepository : IRepository<Payment>
+{
 }
 
 public interface INotificationRepository : IRepository<Notification>

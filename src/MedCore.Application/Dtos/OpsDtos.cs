@@ -5,9 +5,9 @@ namespace MedCore.Application.Dtos;
 
 public record CreateInvoiceItemRequest(
     InvoiceItemCategory Category,
-    [property: Required, MaxLength(160)] string Description,
-    [property: Range(1, 1000)] int Quantity,
-    [property: Range(0, 10000000)] decimal UnitPrice,
+    [Required, MaxLength(160)] string Description,
+    [Range(1, 1000)] int Quantity,
+    [Range(0, 10000000)] decimal UnitPrice,
     string? RefId);
 
 public record CreateInvoiceRequest(
@@ -17,9 +17,9 @@ public record CreateInvoiceRequest(
     decimal Discount = 0,
     decimal Tax = 0);
 
-public record AddInvoiceItemsRequest([property: Required, MinLength(1)] IReadOnlyList<CreateInvoiceItemRequest> Items);
+public record AddInvoiceItemsRequest([Required, MinLength(1)] IReadOnlyList<CreateInvoiceItemRequest> Items);
 
-public record RecordPaymentRequest(PaymentProvider Provider, [property: Range(0.01, 10000000)] decimal Amount, string? Reference);
+public record RecordPaymentRequest(PaymentProvider Provider, [Range(0.01, 10000000)] decimal Amount, string? Reference);
 
 public record InvoiceItemDto(Guid Id, InvoiceItemCategory Category, string Description, int Quantity, decimal UnitPrice, decimal LineTotal);
 

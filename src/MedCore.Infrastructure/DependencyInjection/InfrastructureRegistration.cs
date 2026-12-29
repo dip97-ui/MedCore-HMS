@@ -42,7 +42,9 @@ public static class InfrastructureRegistration
         services.AddScoped<IMedicineRepository, MedicineRepository>();
         services.AddScoped<ILabTestRepository, LabTestRepository>();
         services.AddScoped<ILabOrderRepository, LabOrderRepository>();
+        services.AddScoped<ILabResultRepository, LabResultRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IOtpRepository, OtpRepository>();

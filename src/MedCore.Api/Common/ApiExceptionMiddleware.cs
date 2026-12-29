@@ -12,7 +12,7 @@ namespace MedCore.Api.Common;
 /// One place that turns exceptions into the PRD's error envelope. Nothing else
 /// in the pipeline invents an error shape.
 /// </summary>
-public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger)
+public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger, IWebHostEnvironment environment)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 
@@ -34,8 +34,16 @@ public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMi
             await WriteAsync(context, (int)HttpStatusCode.UnprocessableEntity,
                 new ApiError("VALIDATION_FAILED", "One or more fields are not valid.", details));
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex)
         {
+            if (environment.IsDevelopment())
+            {
+                var entities = string.Join(",", ex.Entries.Select(e => $"{e.Entity.GetType().Name}:{e.State}"));
+                await WriteAsync(context, (int)HttpStatusCode.Conflict,
+                    new ApiError("CONCURRENCY_CONFLICT", $"Conflict on {entities}."));
+                return;
+            }
+
             await WriteAsync(context, (int)HttpStatusCode.Conflict,
                 new ApiError("CONCURRENCY_CONFLICT", "This record changed while you were editing it. Reload and try again."));
         }
@@ -46,8 +54,10 @@ public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMi
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
-            await WriteAsync(context, (int)HttpStatusCode.InternalServerError,
-                new ApiError("INTERNAL_ERROR", "Something went wrong on our side. The incident has been logged."));
+            var detail = environment.IsDevelopment()
+                ? $"Something went wrong on our side. The incident has been logged. [{ex.GetType().Name}: {ex.Message}]"
+                : "Something went wrong on our side. The incident has been logged.";
+            await WriteAsync(context, (int)HttpStatusCode.InternalServerError, new ApiError("INTERNAL_ERROR", detail));
         }
     }
 

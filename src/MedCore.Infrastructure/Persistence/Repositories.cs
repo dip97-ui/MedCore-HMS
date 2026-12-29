@@ -17,7 +17,18 @@ public class Repository<TEntity>(MedCoreDbContext db) : IRepository<TEntity> whe
 
     public async Task AddAsync(TEntity entity, CancellationToken ct = default) => await Set.AddAsync(entity, ct);
 
-    public void Update(TEntity entity) => Set.Update(entity);
+    /// <summary>
+    /// Marks only the aggregate root as modified. Calling Set.Update on a graph
+    /// would force newly added children (a lab result, an invoice item) into the
+    /// Modified state and turn their INSERT into an UPDATE of a row that does not
+    /// exist yet.
+    /// </summary>
+    public void Update(TEntity entity)
+    {
+        var entry = Db.Entry(entity);
+        if (entry.State == EntityState.Detached) Set.Attach(entity);
+        entry.State = EntityState.Modified;
+    }
 
     public void Remove(TEntity entity) => Set.Remove(entity);
 }
@@ -161,6 +172,8 @@ public class LabOrderRepository(MedCoreDbContext db) : Repository<LabOrder>(db),
             .FirstOrDefaultAsync(o => o.Id == id, ct);
 }
 
+public class LabResultRepository(MedCoreDbContext db) : Repository<LabResult>(db), ILabResultRepository;
+
 public class InvoiceRepository(MedCoreDbContext db) : Repository<Invoice>(db), IInvoiceRepository
 {
     public Task<Invoice?> FindWithItemsAsync(Guid id, CancellationToken ct = default) =>
@@ -178,6 +191,8 @@ public class InvoiceRepository(MedCoreDbContext db) : Repository<Invoice>(db), I
         Set.Include(i => i.Items).FirstOrDefaultAsync(i => i.AppointmentId == appointmentId, ct);
 }
 
+public class PaymentRepository(MedCoreDbContext db) : Repository<Payment>(db), IPaymentRepository;
+
 public class NotificationRepository(MedCoreDbContext db) : Repository<Notification>(db), INotificationRepository
 {
     public Task<int> UnreadCountAsync(Guid userId, CancellationToken ct = default) =>
@@ -188,10 +203,17 @@ public class AuditLogRepository(MedCoreDbContext db) : Repository<AuditLog>(db),
 
 public class OtpRepository(MedCoreDbContext db) : Repository<OtpToken>(db), IOtpRepository
 {
-    public Task<OtpToken?> FindLatestActiveAsync(Guid userId, OtpPurpose purpose, DateTimeOffset now, CancellationToken ct = default) =>
-        Set.Where(t => t.UserId == userId && t.Purpose == purpose && t.ConsumedAt == null && t.ExpiresAt > now && t.Attempts < 5)
+    public async Task<OtpToken?> FindLatestActiveAsync(Guid userId, OtpPurpose purpose, DateTimeOffset now, CancellationToken ct = default)
+    {
+        // A user has a handful of OTP rows; the validity rules are applied in
+        // memory so the lookup does not depend on provider specific translation
+        // of DateTimeOffset comparisons.
+        var candidates = await Set.Where(t => t.UserId == userId).ToListAsync(ct);
+        return candidates
+            .Where(t => t.Purpose == purpose && t.ConsumedAt is null && t.ExpiresAt > now && t.Attempts < 5)
             .OrderByDescending(t => t.CreatedAt)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefault();
+    }
 }
 
 public class RefreshTokenRepository(MedCoreDbContext db) : Repository<RefreshToken>(db), IRefreshTokenRepository

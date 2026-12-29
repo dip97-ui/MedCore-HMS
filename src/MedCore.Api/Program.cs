@@ -37,23 +37,34 @@ builder.Services.AddControllers(options => options.Filters.Add<EnvelopeResultFil
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 
-var jwtSecret = builder.Configuration["Jwt:Secret"]
-    ?? throw new InvalidOperationException("Jwt:Secret is not configured.");
-
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+// Validation parameters are resolved from the final configuration when the
+// handler is built, not when the service is registered, so an environment or
+// test override of the signing key always matches the token service.
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IConfiguration>((options, configuration) =>
     {
+        var secret = configuration["Jwt:Secret"]
+            ?? throw new InvalidOperationException("Jwt:Secret is not configured.");
+
+        // Keep the token's own claim names: the application reads "sub", "role"
+        // and "hospital_id" directly, and inbound mapping would rewrite them into
+        // the legacy SOAP URIs.
+        options.MapInboundClaims = false;
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "medcore",
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "medcore-client",
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ValidIssuer = configuration["Jwt:Issuer"] ?? "medcore",
+            ValidAudience = configuration["Jwt:Audience"] ?? "medcore-client",
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
             RoleClaimType = "role",
-            NameClaimType = System.Security.Claims.ClaimTypes.Name,
+            NameClaimType = "name",
             ClockSkew = TimeSpan.FromSeconds(30)
         };
 

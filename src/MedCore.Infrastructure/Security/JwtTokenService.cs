@@ -34,12 +34,9 @@ public class JwtTokenService : ITokenService
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-            new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(JwtRegisteredClaimNames.Email, email),
-            new(ClaimTypes.Email, email),
-            new(ClaimTypes.Name, fullName),
+            new("name", fullName),
             new("role", role.ToString()),
-            new(ClaimTypes.Role, role.ToString()),
             new("device_id", deviceId),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };

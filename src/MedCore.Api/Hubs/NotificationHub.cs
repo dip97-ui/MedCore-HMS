@@ -13,7 +13,7 @@ public class NotificationHub : Hub
 {
     public override async Task OnConnectedAsync()
     {
-        var userId = Context.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var userId = Context.User?.FindFirst("sub")?.Value;
         var hospitalId = Context.User?.FindFirst("hospital_id")?.Value;
 
         if (!string.IsNullOrWhiteSpace(userId)) await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");

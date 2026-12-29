@@ -361,9 +361,24 @@ public static class DemoDataSeeder
                         ? (random.Next(10) == 0 ? AppointmentStatus.NoShow : AppointmentStatus.Completed)
                         : dayOffset == 0 ? AppointmentStatus.Confirmed : AppointmentStatus.Pending;
 
-                    var appointment = Appointment.Book(
-                        hospital.Id, patient.Id, doctor.Id, doctor.DepartmentId,
-                        start, start.AddMinutes(30), AppointmentType.Opd, createdBy.Id, "Routine consultation");
+                    // History is written directly rather than through Book(), which
+                    // (correctly) refuses to create an appointment in the past.
+                    var appointment = new Appointment
+                    {
+                        HospitalId = hospital.Id,
+                        PatientId = patient.Id,
+                        DoctorId = doctor.Id,
+                        DepartmentId = doctor.DepartmentId,
+                        ScheduledStart = start.ToUniversalTime(),
+                        ScheduledEnd = start.AddMinutes(30).ToUniversalTime(),
+                        Type = AppointmentType.Opd,
+                        CreatedById = createdBy.Id,
+                        Reason = "Routine consultation",
+                        SlotKey = status == AppointmentStatus.NoShow
+                            ? Appointment.BuildSlotKey(doctor.Id, start.ToUniversalTime())
+                            : Appointment.BuildSlotKey(doctor.Id, start.ToUniversalTime()),
+                        CreatedAt = start
+                    };
 
                     appointment.Status = status;
                     if (status == AppointmentStatus.Completed)

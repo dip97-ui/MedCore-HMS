@@ -16,6 +16,7 @@ namespace MedCore.Application.Services;
 /// </summary>
 public class LabService(
     ILabOrderRepository labOrders,
+    ILabResultRepository labResults,
     ILabTestRepository labTests,
     IPatientRepository patients,
     IDoctorRepository doctors,
@@ -113,11 +114,13 @@ public class LabService(
         else
         {
             var result = LabResult.Record(item, request.Value, currentUser.RequireUserId(), request.Unit, notes: request.Notes, flag: request.Flag);
-            order.Results.Add(result);
+            // Added through its own repository: an entity discovered only through a
+            // navigation is treated as existing, and its INSERT would become an
+            // UPDATE of a row that is not there.
+            await labResults.AddAsync(result, ct);
         }
 
         item.Status = LabOrderStatus.Processing;
-        labOrders.Update(order);
         await unitOfWork.SaveChangesAsync(ct);
         return await MapAsync(id, ct);
     }
@@ -242,7 +245,7 @@ public class LabService(
         return new LabOrderDto(
             order.Id, order.PatientId, order.Patient.FullName, order.Doctor.User.FullName,
             order.Status, order.Priority, order.OrderedAt, order.ApprovedAt,
-            order.Items.Select(i => i.LabTest.Name).ToList(),
+            order.Items.Select(i => new LabOrderItemDto(i.Id, i.LabTest.Code, i.LabTest.Name, i.Status)).ToList(),
             order.Results.Select(r =>
             {
                 var test = order.Items.FirstOrDefault(i => i.Id == r.LabOrderItemId)?.LabTest;

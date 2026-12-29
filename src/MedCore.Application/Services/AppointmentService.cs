@@ -87,7 +87,7 @@ public class AppointmentService(
             $"Your appointment with Dr. {doctor.User?.LastName ?? "the doctor"} is booked for {appointment.ScheduledStart:dd MMM yyyy, h:mm tt}.",
             "Appointment", appointment.Id.ToString(), ct: ct);
 
-        return await MapAsync(appointment, ct);
+        return await MapAsync(await LoadAsync(appointment.Id, ct), ct);
     }
 
     public async Task<AppointmentDto> ChangeStatusAsync(Guid id, ChangeAppointmentStatusRequest request, CancellationToken ct = default)
@@ -119,7 +119,7 @@ public class AppointmentService(
                 "Appointment", appointment.Id.ToString(), ct: ct);
         }
 
-        return await MapAsync(appointment, ct);
+        return await MapAsync(await LoadAsync(appointment.Id, ct), ct);
     }
 
     public async Task<AppointmentDto> GetAsync(Guid id, CancellationToken ct = default)

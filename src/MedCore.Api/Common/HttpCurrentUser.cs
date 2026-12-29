@@ -14,7 +14,11 @@ public class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
     private ClaimsPrincipal? Principal => accessor.HttpContext?.User;
 
     public Guid? UserId =>
-        Guid.TryParse(Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        Guid.TryParse(
+            Principal?.FindFirstValue("sub") ?? Principal?.FindFirstValue(ClaimTypes.NameIdentifier),
+            out var id)
+            ? id
+            : null;
 
     public Role? Role =>
         Enum.TryParse<Role>(Principal?.FindFirstValue("role"), ignoreCase: true, out var role) ? role : null;
@@ -22,9 +26,9 @@ public class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
     public Guid? HospitalId =>
         Guid.TryParse(Principal?.FindFirstValue("hospital_id"), out var id) ? id : null;
 
-    public string? Email => Principal?.FindFirstValue(ClaimTypes.Email);
+    public string? Email => Principal?.FindFirstValue("email") ?? Principal?.FindFirstValue(ClaimTypes.Email);
 
-    public string? FullName => Principal?.FindFirstValue(ClaimTypes.Name);
+    public string? FullName => Principal?.FindFirstValue("name") ?? Principal?.FindFirstValue(ClaimTypes.Name);
 
     public string? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 

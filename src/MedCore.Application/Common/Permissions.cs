@@ -72,7 +72,9 @@ public static class Permissions
         ],
         [Role.Patient] =
         [
-            AppointmentsRead, EmrRead, BillingRead, PaymentsWrite, DoctorsRead
+            // Patients read their own record, appointments, notes and bills; the
+            // services restrict every one of those to the patient's own rows.
+            PatientsRead, AppointmentsRead, EmrRead, BillingRead, PaymentsWrite, DoctorsRead
         ]
     };
 

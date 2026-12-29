@@ -3,7 +3,15 @@ using MedCore.Domain.Rules;
 
 namespace MedCore.Domain.Entities;
 
-public class LabTest
+/// <summary>
+/// Marks a table that is shared across tenants (a global catalogue), so the
+/// tenant query filter leaves it alone.
+/// </summary>
+public interface ISharedCatalogue
+{
+}
+
+public class LabTest : ISharedCatalogue
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? HospitalId { get; set; }
@@ -55,8 +63,12 @@ public class LabOrder
 
     public void StartProcessing()
     {
+        // Entering results one test at a time is normal, so a second result on an
+        // order that is already processing is a no-op rather than an error.
+        if (Status == LabOrderStatus.Processing) return;
         if (Status is not (LabOrderStatus.Ordered or LabOrderStatus.SampleCollected))
             throw DomainException.Conflict("INVALID_TRANSITION", $"Cannot start processing a {Status} order.");
+
         Status = LabOrderStatus.Processing;
         SampleCollectedAt ??= DateTimeOffset.UtcNow;
     }

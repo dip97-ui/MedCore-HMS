@@ -12,10 +12,15 @@ internal static class EntityConfig
             b.Property(property).HasPrecision(18, 2);
     }
 
-    public static void EnumAsString<T>(EntityTypeBuilder<T> b, params string[] properties) where T : class
+    /// <summary>
+    /// Enums are stored as their integer value. That keeps every status filter
+    /// translatable by both SQL Server and SQLite; the API still exposes them as
+    /// readable strings through the JSON enum converter.
+    /// </summary>
+    public static void EnumColumn<T>(EntityTypeBuilder<T> b, params string[] properties) where T : class
     {
         foreach (var property in properties)
-            b.Property(property).HasConversion<string>().HasMaxLength(40);
+            b.Property(property).HasColumnName(property);
     }
 }
 
@@ -31,7 +36,7 @@ public class HospitalConfiguration : IEntityTypeConfiguration<Hospital>
         b.Property(x => x.Email).HasMaxLength(160).IsRequired();
         b.Property(x => x.Phone).HasMaxLength(30).IsRequired();
         b.Property(x => x.Timezone).HasMaxLength(60).IsRequired();
-        EntityConfig.EnumAsString(b, nameof(Hospital.Status));
+        EntityConfig.EnumColumn(b, nameof(Hospital.Status));
         b.HasIndex(x => x.Status);
         b.HasOne(x => x.Address).WithMany().HasForeignKey(x => x.AddressId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -49,7 +54,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.FirstName).HasMaxLength(80).IsRequired();
         b.Property(x => x.LastName).HasMaxLength(80).IsRequired();
         b.Property(x => x.Phone).HasMaxLength(30);
-        EntityConfig.EnumAsString(b, nameof(User.Role));
+        EntityConfig.EnumColumn(b, nameof(User.Role));
         b.HasIndex(x => new { x.HospitalId, x.Role });
         b.HasOne(x => x.Hospital).WithMany(h => h.Users).HasForeignKey(x => x.HospitalId).OnDelete(DeleteBehavior.Restrict);
         b.Ignore(x => x.FullName);
@@ -100,7 +105,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
         b.Property(x => x.Phone).HasMaxLength(30);
         b.Property(x => x.Email).HasMaxLength(160);
         b.Property(x => x.BloodGroup).HasMaxLength(8);
-        EntityConfig.EnumAsString(b, nameof(Patient.Gender));
+        EntityConfig.EnumColumn(b, nameof(Patient.Gender));
         b.HasOne(x => x.User).WithOne(u => u.Patient).HasForeignKey<Patient>(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
         b.HasOne(x => x.Hospital).WithMany().HasForeignKey(x => x.HospitalId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.LastName, x.FirstName });
@@ -119,7 +124,7 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         // Filtered unique index: a doctor can hold exactly one appointment per
         // start time, while cancelled rows (SlotKey = NULL) stay in the table.
         b.HasIndex(x => x.SlotKey).IsUnique().HasFilter("[SlotKey] IS NOT NULL");
-        EntityConfig.EnumAsString(b, nameof(Appointment.Status), nameof(Appointment.Type));
+        EntityConfig.EnumColumn(b, nameof(Appointment.Status), nameof(Appointment.Type));
         b.Property(x => x.Reason).HasMaxLength(500);
         b.Property(x => x.CancellationReason).HasMaxLength(500);
         b.Property(x => x.Version).IsConcurrencyToken();
@@ -174,7 +179,7 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
     {
         b.ToTable("Prescriptions");
         b.HasKey(x => x.Id);
-        EntityConfig.EnumAsString(b, nameof(Prescription.Status));
+        EntityConfig.EnumColumn(b, nameof(Prescription.Status));
         b.Property(x => x.Instructions).HasMaxLength(1000);
         b.HasOne(x => x.MedicalRecord).WithMany().HasForeignKey(x => x.MedicalRecordId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
@@ -192,7 +197,7 @@ public class PrescriptionItemConfiguration : IEntityTypeConfiguration<Prescripti
         b.Property(x => x.MedicineName).HasMaxLength(160).IsRequired();
         b.Property(x => x.Dosage).HasMaxLength(60).IsRequired();
         b.Property(x => x.Instructions).HasMaxLength(400);
-        EntityConfig.EnumAsString(b, nameof(PrescriptionItem.Form), nameof(PrescriptionItem.Frequency));
+        EntityConfig.EnumColumn(b, nameof(PrescriptionItem.Form), nameof(PrescriptionItem.Frequency));
         b.HasOne(x => x.Prescription).WithMany(p => p.Items).HasForeignKey(x => x.PrescriptionId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.Medicine).WithMany().HasForeignKey(x => x.MedicineId).OnDelete(DeleteBehavior.SetNull);
     }
@@ -209,7 +214,7 @@ public class MedicineConfiguration : IEntityTypeConfiguration<Medicine>
         b.Property(x => x.Strength).HasMaxLength(40).IsRequired();
         b.Property(x => x.Unit).HasMaxLength(20).IsRequired();
         EntityConfig.Money(b, nameof(Medicine.UnitPrice));
-        EntityConfig.EnumAsString(b, nameof(Medicine.Form));
+        EntityConfig.EnumColumn(b, nameof(Medicine.Form));
         b.HasIndex(x => new { x.HospitalId, x.Name, x.Strength, x.Form }).IsUnique();
         b.Ignore(x => x.TotalQuantity);
         b.Ignore(x => x.IsLowStock);
@@ -236,7 +241,7 @@ public class LabOrderConfiguration : IEntityTypeConfiguration<LabOrder>
     {
         b.ToTable("LabOrders");
         b.HasKey(x => x.Id);
-        EntityConfig.EnumAsString(b, nameof(LabOrder.Status), nameof(LabOrder.Priority));
+        EntityConfig.EnumColumn(b, nameof(LabOrder.Status), nameof(LabOrder.Priority));
         b.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Doctor).WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.MedicalRecord).WithMany().HasForeignKey(x => x.MedicalRecordId).OnDelete(DeleteBehavior.SetNull);
@@ -251,7 +256,7 @@ public class LabOrderItemConfiguration : IEntityTypeConfiguration<LabOrderItem>
     {
         b.ToTable("LabOrderItems");
         b.HasKey(x => x.Id);
-        EntityConfig.EnumAsString(b, nameof(LabOrderItem.Status));
+        EntityConfig.EnumColumn(b, nameof(LabOrderItem.Status));
         b.HasOne(x => x.LabOrder).WithMany(o => o.Items).HasForeignKey(x => x.LabOrderId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.LabTest).WithMany().HasForeignKey(x => x.LabTestId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.LabOrderId, x.LabTestId }).IsUnique();
@@ -268,7 +273,7 @@ public class LabResultConfiguration : IEntityTypeConfiguration<LabResult>
         b.Property(x => x.Unit).HasMaxLength(40);
         b.Property(x => x.ReferenceLow).HasPrecision(10, 2);
         b.Property(x => x.ReferenceHigh).HasPrecision(10, 2);
-        EntityConfig.EnumAsString(b, nameof(LabResult.Flag));
+        EntityConfig.EnumColumn(b, nameof(LabResult.Flag));
         b.HasIndex(x => x.LabOrderItemId).IsUnique();
         b.HasOne(x => x.LabOrder).WithMany(o => o.Results).HasForeignKey(x => x.LabOrderId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.LabOrderItem).WithOne(i => i.Result).HasForeignKey<LabResult>(x => x.LabOrderItemId).OnDelete(DeleteBehavior.Restrict);
@@ -287,7 +292,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         b.HasIndex(x => x.InvoiceNo).IsUnique();
         b.Property(x => x.Currency).HasMaxLength(3).IsRequired();
         EntityConfig.Money(b, nameof(Invoice.Subtotal), nameof(Invoice.Discount), nameof(Invoice.Tax), nameof(Invoice.Total), nameof(Invoice.AmountPaid));
-        EntityConfig.EnumAsString(b, nameof(Invoice.Status));
+        EntityConfig.EnumColumn(b, nameof(Invoice.Status));
         b.Property(x => x.Version).IsConcurrencyToken();
         b.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Appointment).WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.SetNull);
@@ -305,7 +310,7 @@ public class InvoiceItemConfiguration : IEntityTypeConfiguration<InvoiceItem>
         b.HasKey(x => x.Id);
         b.Property(x => x.Description).HasMaxLength(200).IsRequired();
         EntityConfig.Money(b, nameof(InvoiceItem.UnitPrice), nameof(InvoiceItem.LineTotal));
-        EntityConfig.EnumAsString(b, nameof(InvoiceItem.Category));
+        EntityConfig.EnumColumn(b, nameof(InvoiceItem.Category));
         b.HasOne(x => x.Invoice).WithMany(i => i.Items).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -317,7 +322,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.ToTable("Payments");
         b.HasKey(x => x.Id);
         EntityConfig.Money(b, nameof(Payment.Amount));
-        EntityConfig.EnumAsString(b, nameof(Payment.Provider), nameof(Payment.Status));
+        EntityConfig.EnumColumn(b, nameof(Payment.Provider), nameof(Payment.Status));
         b.Property(x => x.IdempotencyKey).HasMaxLength(160);
         b.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
         b.HasOne(x => x.Invoice).WithMany(i => i.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
@@ -350,7 +355,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         b.HasKey(x => x.Id);
         b.Property(x => x.Title).HasMaxLength(160).IsRequired();
         b.Property(x => x.Body).HasMaxLength(1000).IsRequired();
-        EntityConfig.EnumAsString(b, nameof(Notification.Type), nameof(Notification.Channel));
+        EntityConfig.EnumColumn(b, nameof(Notification.Type), nameof(Notification.Channel));
         b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.UserId, x.CreatedAt });
     }
@@ -380,7 +385,7 @@ public class OtpTokenConfiguration : IEntityTypeConfiguration<OtpToken>
         b.ToTable("OtpTokens");
         b.HasKey(x => x.Id);
         b.Property(x => x.CodeHash).HasMaxLength(200).IsRequired();
-        EntityConfig.EnumAsString(b, nameof(OtpToken.Purpose));
+        EntityConfig.EnumColumn(b, nameof(OtpToken.Purpose));
         b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.UserId, x.Purpose });
     }
@@ -424,7 +429,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         b.HasKey(x => x.Id);
         b.Property(x => x.RoomNo).HasMaxLength(20).IsRequired();
         EntityConfig.Money(b, nameof(Room.DailyRate));
-        EntityConfig.EnumAsString(b, nameof(Room.Type));
+        EntityConfig.EnumColumn(b, nameof(Room.Type));
         b.HasIndex(x => new { x.HospitalId, x.RoomNo }).IsUnique();
         b.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
         b.Ignore(x => x.AvailableBeds);
@@ -467,7 +472,7 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
         b.Property(x => x.FileName).HasMaxLength(260).IsRequired();
         b.Property(x => x.MimeType).HasMaxLength(120).IsRequired();
         b.Property(x => x.StorageKey).HasMaxLength(300).IsRequired();
-        EntityConfig.EnumAsString(b, nameof(Attachment.Kind));
+        EntityConfig.EnumColumn(b, nameof(Attachment.Kind));
         b.HasOne(x => x.MedicalRecord).WithMany().HasForeignKey(x => x.MedicalRecordId).OnDelete(DeleteBehavior.SetNull);
         b.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedById).OnDelete(DeleteBehavior.Restrict);
     }
