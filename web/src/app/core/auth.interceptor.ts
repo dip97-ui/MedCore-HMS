@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /**
@@ -18,18 +18,25 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` }, withCredentials: true })
     : request.clone({ withCredentials: true });
 
+  const signOut = () => from(router.navigate(['/login'])).pipe(switchMap(() => throwError(() => new Error('session expired'))));
+
   return next(authorised).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status !== 401 || isAuthCall) return throwError(() => error);
-
-      return auth.refresh().then((ok) => ok).then(() => {
-        const refreshed = auth.token();
-        if (!refreshed) throw error;
-        return next(request.clone({ setHeaders: { Authorization: `Bearer ${refreshed}` }, withCredentials: true }));
-      }).catch(async () => {
-        await router.navigate(['/login']);
+      if (error.status !== 401 || isAuthCall) {
         return throwError(() => error);
-      });
+      }
+
+      // One refresh attempt, then the retried request carries the new token.
+      return from(auth.refresh()).pipe(
+        switchMap((ok) => {
+          const refreshed = auth.token();
+          if (!ok || !refreshed) {
+            return signOut();
+          }
+          return next(request.clone({ setHeaders: { Authorization: `Bearer ${refreshed}` }, withCredentials: true }));
+        }),
+        catchError(() => signOut())
+      );
     })
   );
 };

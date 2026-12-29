@@ -114,6 +114,32 @@ The integration suite runs the real pipeline: real controllers, real services, r
 and real SQL, against an in-memory SQLite database. The production provider is SQL Server; the
 suite exists to prove behaviour, and `docs/decisions.md` explains why SQLite stands in for it in CI.
 
+## Web app build status
+
+The backend is verified in this repository: `dotnet build` and `dotnet test` run clean, 45 unit and
+29 integration tests green. The Angular app in `web/` is **not verified to compile in the environment
+it was written in**, and this is stated plainly rather than glossed over.
+
+What that means: `web/` was written against Angular 21 and reviewed by hand, but `ng build` could not
+be completed here because the package installation in the authoring sandbox is unreliable - the local
+pnpm store kept handing back partially written packages (`@angular/compiler-cli` with no
+`package.json`, `@angular/common` with no `fesm2022`, a mismatched `entities` build under
+`parse5-html-rewriting-stream`), so the compiler never got a clean dependency graph to type-check
+against. The last run before the environment was abandoned produced real TypeScript errors in the app,
+which were fixed: `auth.interceptor.ts` returned a `Promise` chain from `catchError` where an
+`Observable` was required, and `pharmacy.page.ts` used `AuthService` without importing it.
+
+Anyone with a working Node 22 install can settle it in one step:
+
+```bash
+cd web
+pnpm install
+pnpm build          # ng build
+```
+
+If that reports errors, they are app-code errors, not environment errors, and should be fixed before
+the frontend is claimed as working.
+
 ## Documentation
 
 - `docs/prd.md` – the project brief this was built against
