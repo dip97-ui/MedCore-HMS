@@ -40,6 +40,13 @@ import { AuthService } from '../core/auth.service';
         </button>
 
         <p class="small muted">Accounts are issued by your hospital administrator.</p>
+
+        <div class="demo small">
+          <strong>Demo build.</strong> Sign in as
+          <code>admin&#64;sunrise.medcore.local</code> (hospital admin) or
+          <code>doctor1.sunrise&#64;medcore.local</code> (doctor).
+          Password for every seeded account: <code>MedCore&#64;2026</code>.
+        </div>
       </form>
     </div>
   `,
@@ -54,6 +61,11 @@ import { AuthService } from '../core/auth.service';
         background: var(--accent); color: #fff; font-weight: 700; font-size: 1.1rem;
       }
       button { width: 100%; padding: 0.65rem; }
+      .demo {
+        border-top: 1px solid var(--line); padding-top: 0.75rem; line-height: 1.5;
+        color: var(--muted);
+      }
+      .demo code { font-size: 0.78rem; }
     `
   ]
 })
