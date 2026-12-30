@@ -7,6 +7,28 @@ hospital branches on one deployment.
 Built as the Internmo back end traineeship project **PROJ-MEDC-260705**, following the project
 PRD (`docs/prd.md`).
 
+## Live demo
+
+<https://medcore-hms-b32h.onrender.com> - the API and the Angular client in one container on
+Render's free tier, with the demo dataset seeded on boot.
+
+Sign in with `admin@sunrise.medcore.local` (hospital admin) or `doctor1.sunrise@medcore.local`
+(doctor). Every seeded account uses the password `MedCore@2026`. The sign-in screen lists them too.
+
+Two things are true of this deployment and not of the product:
+
+- **The demo runs on SQLite, not SQL Server.** No free hosting tier gives SQL Server the memory it
+  needs (2 GB minimum against a 512 MB free instance), so the hosted build sets
+  `Database__Provider=Sqlite` and creates its schema from the model at startup. SQL Server remains
+  the production target and the default: the migrations, the `docker compose` stack and the
+  connection string all still point at it. The provider is one configuration key.
+- **The free instance sleeps.** After fifteen minutes without a request it spins down, and the next
+  request takes about fifty seconds to wake it. The seeded database is rebuilt on each cold start,
+  so data a visitor enters does not survive.
+
+The super admin account has no hospital attached, so the hospital dashboard returns
+`NO_TENANT` for it; sign in as the hospital admin to see the seeded data.
+
 ## Stack
 
 | Layer | Technology |
