@@ -13,7 +13,7 @@ PRD (`docs/prd.md`).
 Render's free tier, with the demo dataset seeded on boot.
 
 Sign in with `admin@sunrise.medcore.local` (hospital admin) or `doctor1.sunrise@medcore.local`
-(doctor). Every seeded account uses the password `MedCore@2026`. The sign-in screen lists them too.
+(doctor). Every seeded account uses the password `MedCore@2026`.
 
 Two things are true of this deployment and not of the product:
 
