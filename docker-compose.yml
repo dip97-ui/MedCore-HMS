@@ -20,7 +20,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: src/MedCore.Api/Dockerfile
+      dockerfile: Dockerfile
     container_name: medcore-api
     depends_on:
       sqlserver:

@@ -20,12 +20,25 @@ public static class InfrastructureRegistration
             ?? configuration["Database:ConnectionString"]
             ?? throw new InvalidOperationException("No database connection string configured (ConnectionStrings:Default).");
 
+        // SQL Server is the production target. The public demo runs on SQLite
+        // because no free host gives a SQL Server instance enough memory; the
+        // choice is made by configuration so the same build serves both.
+        var provider = configuration["Database:Provider"] ?? "SqlServer";
+
         services.AddDbContext<MedCoreDbContext>(options =>
+        {
+            if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlite(connectionString);
+                return;
+            }
+
             options.UseSqlServer(connectionString, sql =>
             {
                 sql.EnableRetryOnFailure(3);
                 sql.MigrationsAssembly(typeof(MedCoreDbContext).Assembly.FullName);
-            }));
+            });
+        });
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDbExceptionTranslator, DbExceptionTranslator>();

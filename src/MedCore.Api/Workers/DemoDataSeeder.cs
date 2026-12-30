@@ -33,6 +33,12 @@ public static class DemoDataSeeder
         {
             await db.Database.MigrateAsync();
         }
+        else
+        {
+            // The migrations are written for SQL Server. The SQLite demo database
+            // is created from the model instead, and rebuilt on every cold start.
+            await db.Database.EnsureCreatedAsync();
+        }
 
         if (await db.Hospitals.AnyAsync())
         {
