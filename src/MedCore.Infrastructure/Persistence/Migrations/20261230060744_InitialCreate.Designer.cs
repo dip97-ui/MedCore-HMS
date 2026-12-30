@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MedCore.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(MedCoreDbContext))]
-    [Migration("20261229162558_InitialCreate")]
+    [Migration("20261230060744_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -1660,7 +1660,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.Patient", "Patient")
@@ -1685,7 +1685,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.MedicalRecord", "MedicalRecord")
@@ -1791,7 +1791,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.Patient", "Patient")
@@ -1836,7 +1836,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.MedicalRecord", "MedicalRecord")
@@ -1918,7 +1918,8 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
-                        .HasForeignKey("HospitalId");
+                        .HasForeignKey("HospitalId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Hospital");
                 });
@@ -1940,7 +1941,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.Patient", "Patient")
@@ -1963,7 +1964,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Hospital");
@@ -1984,7 +1985,8 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
-                        .HasForeignKey("HospitalId");
+                        .HasForeignKey("HospitalId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MedCore.Domain.Entities.User", "User")
                         .WithMany()
@@ -2048,7 +2050,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedCore.Domain.Entities.Invoice", "Invoice")
@@ -2128,7 +2130,7 @@ namespace MedCore.Infrastructure.Persistence.Migrations
                     b.HasOne("MedCore.Domain.Entities.Hospital", "Hospital")
                         .WithMany()
                         .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Department");

@@ -69,8 +69,33 @@ public class MedCoreDbContext(DbContextOptions<MedCoreDbContext> options, ICurre
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MedCoreDbContext).Assembly);
+        ApplyDeleteBehaviour(modelBuilder);
         ApplyTenantFilters(modelBuilder);
         base.OnModelCreating(modelBuilder);
+    }
+
+
+    /// <summary>
+    /// A hospital is the tenant root and is never removed by cascade: deleting one
+    /// is an explicit, ordered operation. SQL Server rejects a schema in which two
+    /// cascade paths reach the same table (error 1785), and every tenant-scoped
+    /// table hangs off Hospital, so the default Cascade on a required HospitalId
+    /// makes the migration unappliable. Detail rows that belong to their parent
+    /// keep their Cascade and are configured explicitly per entity.
+    /// </summary>
+    private static void ApplyDeleteBehaviour(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var foreignKey in entityType.GetForeignKeys())
+            {
+                if (foreignKey.PrincipalEntityType.ClrType == typeof(Hospital)
+                    && foreignKey.DeleteBehavior != DeleteBehavior.Restrict)
+                {
+                    foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+                }
+            }
+        }
     }
 
     private void ApplyTenantFilters(ModelBuilder modelBuilder)

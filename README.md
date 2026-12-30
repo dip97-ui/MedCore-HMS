@@ -116,31 +116,28 @@ The integration suite runs the real pipeline: real controllers, real services, r
 and real SQL, against an in-memory SQLite database. The production provider is SQL Server; the
 suite exists to prove behaviour, and `docs/decisions.md` explains why SQLite stands in for it in CI.
 
-## Web app build status
+## Build and run status
 
-The backend is verified in this repository: `dotnet build` and `dotnet test` run clean, 45 unit and
-29 integration tests green. The Angular app in `web/` is **not verified to compile in the environment
-it was written in**, and this is stated plainly rather than glossed over.
+Everything below was verified on a clean checkout on 30 Dec 2026, with the .NET 10.0.405 SDK and
+Node 22.24 / pnpm 12.31:
 
-What that means: `web/` was written against Angular 21 and reviewed by hand, but `ng build` could not
-be completed here because the package installation in the authoring sandbox is unreliable - the local
-pnpm store kept handing back partially written packages (`@angular/compiler-cli` with no
-`package.json`, `@angular/common` with no `fesm2022`, a mismatched `entities` build under
-`parse5-html-rewriting-stream`), so the compiler never got a clean dependency graph to type-check
-against. The last run before the environment was abandoned produced real TypeScript errors in the app,
-which were fixed: `auth.interceptor.ts` returned a `Promise` chain from `catchError` where an
-`Observable` was required, and `pharmacy.page.ts` used `AuthService` without importing it.
+- `dotnet build MedCore.slnx` - 0 errors, 10 warnings (unread constructor parameters and two
+  nullable/test warnings; none of them functional).
+- `dotnet test` - 45 unit and 29 integration tests, 74 passed, 0 failed.
+- `cd web && pnpm install && pnpm build` - the Angular 21 client compiles and bundles clean
+  (258 kB initial, lazy chunk per page). `web/pnpm-workspace.yaml` approves the four packages that
+  need build scripts under pnpm 12's `allowBuilds` key; without it `pnpm install` stops with
+  `ERR_PNPM_IGNORED_BUILDS`.
+- The API starts against a real SQL Server 2022, applies the migration, seeds the demo dataset and
+  serves it: `GET /health` returns `Healthy`, `POST /api/auth/login` with
+  `superadmin@medcore.local` returns an access token, `GET /api/auth/me` returns the profile and
+  permission list, and `GET /api/hospitals` returns the seeded hospitals.
 
-Anyone with a working Node 22 install can settle it in one step:
-
-```bash
-cd web
-pnpm install
-pnpm build          # ng build
-```
-
-If that reports errors, they are app-code errors, not environment errors, and should be fixed before
-the frontend is claimed as working.
+The initial migration had to be regenerated: as first committed, its `Invoices` table reached
+`Hospitals` by two cascade paths, which SQL Server refuses with error 1785, so the schema could
+never be created on a fresh database (SQLite, which the test suite uses, does not enforce it). The
+model now sets `DeleteBehavior.Restrict` on every foreign key to `Hospital` - a tenant root is never
+deleted by cascade - and `dotnet ef migrations add InitialCreate` was re-run to match.
 
 ## Documentation
 
