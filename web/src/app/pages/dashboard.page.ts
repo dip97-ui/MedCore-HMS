@@ -18,6 +18,10 @@ import { AnalyticsOverview, Appointment } from '../core/models';
     } @else if (error()) {
       <div class="banner error" role="alert">{{ error() }}</div>
     } @else {
+      @if (scopeNote(); as note) {
+        <div class="banner info" role="status">{{ note }}</div>
+      }
+
       <section class="grid" aria-label="Today at a glance">
         @for (tile of tiles(); track tile.label) {
           <div class="card tile">
@@ -55,6 +59,31 @@ import { AnalyticsOverview, Appointment } from '../core/models';
             </tbody>
           </table>
         </section>
+
+        @if (data.hospitals.length > 1) {
+          <section class="card panel">
+            <div class="spread">
+              <h2>Hospitals</h2>
+              <span class="small muted">The tiles above are the total across these</span>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Hospital</th><th>Revenue today</th><th>Appointments</th><th>Beds</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                @for (row of data.hospitals; track row.hospitalId) {
+                  <tr>
+                    <td>{{ row.hospitalName }}</td>
+                    <td>{{ money(row.summary.revenueToday) }}</td>
+                    <td>{{ row.summary.appointmentsToday }}</td>
+                    <td>{{ row.summary.occupiedBeds }}/{{ row.summary.totalBeds }}</td>
+                    <td><span class="pill" [class.ok]="row.status === 'Verified'">{{ row.status }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
       }
 
       @if (todayAppointments().length > 0) {
@@ -103,6 +132,17 @@ export class DashboardPage {
   readonly error = signal<string | null>(null);
   readonly overview = signal<AnalyticsOverview | null>(null);
   readonly todayAppointments = signal<Appointment[]>([]);
+
+  /** Says out loud what the figures cover, so a platform total is never mistaken for one hospital. */
+  readonly scopeNote = computed(() => {
+    const data = this.overview();
+    if (!data) return null;
+    if (data.scope.kind === 'platform') {
+      const hospitals = data.hospitals.length;
+      return `Platform view: every hospital on the platform, ${hospitals} in total. Sign in as a hospital user to see one hospital on its own.`;
+    }
+    return data.scope.hospitalName ? `${data.scope.hospitalName} only` : null;
+  });
 
   readonly tiles = computed(() => {
     const data = this.overview();
