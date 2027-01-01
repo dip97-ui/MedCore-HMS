@@ -192,12 +192,28 @@ export interface DashboardSummary {
   pendingLabApprovals: number;
 }
 
+/** What the numbers cover: one hospital, or every hospital on the platform. */
+export interface AnalyticsScope {
+  kind: 'hospital' | 'platform';
+  hospitalId: string | null;
+  hospitalName: string | null;
+}
+
+export interface HospitalSummary {
+  hospitalId: string;
+  hospitalName: string;
+  status: string;
+  summary: DashboardSummary;
+}
+
 export interface AnalyticsOverview {
   summary: DashboardSummary;
   revenueLast7Days: { label: string; value: number }[];
   appointmentVolumeLast7Days: { label: string; value: number }[];
   departmentLoad: { department: string; appointments: number; doctors: number }[];
   patientGrowthLast30Days: { label: string; value: number }[];
+  scope: AnalyticsScope;
+  hospitals: HospitalSummary[];
 }
 
 export interface Notification {
