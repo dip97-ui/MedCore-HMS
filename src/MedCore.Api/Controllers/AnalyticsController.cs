@@ -11,13 +11,21 @@ namespace MedCore.Api.Controllers;
 [Route("api/analytics")]
 public class AnalyticsController(AnalyticsService analytics, ICurrentUser currentUser) : ControllerBase
 {
+    /// <summary>
+    /// Today's figures for the caller's scope: their hospital, or the whole
+    /// platform for a super administrator who belongs to no hospital.
+    /// </summary>
     [HttpGet("summary")]
     [HasPermission(Permissions.AnalyticsRead)]
     public async Task<ActionResult<DashboardSummaryDto>> Summary([FromQuery] Guid? hospitalId, CancellationToken ct = default) =>
-        Ok(await analytics.SummaryAsync(hospitalId ?? currentUser.RequireHospitalId(), ct));
+        Ok(await analytics.SummaryAsync(TenantScope.Resolve(currentUser, hospitalId), ct));
 
+    /// <summary>
+    /// The dashboard: totals, the last seven days, department load, and the
+    /// per-hospital rows a platform administrator's view is built from.
+    /// </summary>
     [HttpGet("overview")]
     [HasPermission(Permissions.AnalyticsRead)]
     public async Task<ActionResult<AnalyticsOverviewDto>> Overview([FromQuery] Guid? hospitalId, CancellationToken ct = default) =>
-        Ok(await analytics.OverviewAsync(hospitalId ?? currentUser.RequireHospitalId(), ct));
+        Ok(await analytics.OverviewAsync(TenantScope.Resolve(currentUser, hospitalId), ct));
 }
