@@ -49,11 +49,31 @@ public record SeriesPointDto(string Label, decimal Value);
 
 public record DepartmentLoadDto(string Department, int Appointments, int Doctors);
 
+/// <summary>
+/// What the numbers cover: one hospital, or every hospital on the platform.
+/// A super administrator belongs to no hospital, so "platform" is the scope
+/// that describes their view rather than an error.
+/// </summary>
+public record AnalyticsScopeDto(string Kind, Guid? HospitalId, string? HospitalName)
+{
+    public const string HospitalKind = "hospital";
+    public const string PlatformKind = "platform";
+}
+
+/// <summary>One row of the platform view: a hospital and its own figures.</summary>
+public record HospitalSummaryDto(
+    Guid HospitalId,
+    string HospitalName,
+    HospitalStatus Status,
+    DashboardSummaryDto Summary);
+
 public record AnalyticsOverviewDto(
     DashboardSummaryDto Summary,
     IReadOnlyList<SeriesPointDto> RevenueLast7Days,
     IReadOnlyList<SeriesPointDto> AppointmentVolumeLast7Days,
     IReadOnlyList<DepartmentLoadDto> DepartmentLoad,
-    IReadOnlyList<SeriesPointDto> PatientGrowthLast30Days);
+    IReadOnlyList<SeriesPointDto> PatientGrowthLast30Days,
+    AnalyticsScopeDto Scope,
+    IReadOnlyList<HospitalSummaryDto> Hospitals);
 
 public record AuditLogDto(Guid Id, string Action, string EntityType, string? EntityId, string? UserEmail, string? Ip, DateTimeOffset CreatedAt);
