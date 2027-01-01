@@ -26,8 +26,9 @@ Two things are true of this deployment and not of the product:
   request takes about fifty seconds to wake it. The seeded database is rebuilt on each cold start,
   so data a visitor enters does not survive.
 
-The super admin account has no hospital attached, so the hospital dashboard returns
-`NO_TENANT` for it; sign in as the hospital admin to see the seeded data.
+The super admin account is attached to no hospital, and that is its scope: signing in as
+`superadmin@medcore.local` shows the platform view - every hospital rolled up into one set of
+figures, with a row per hospital - while a hospital admin sees only their own hospital.
 
 ## Stack
 
