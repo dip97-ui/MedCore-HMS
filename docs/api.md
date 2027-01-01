@@ -205,7 +205,14 @@ cannot release them.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/summary` | Counts and revenue for the dashboard cards |
-| GET | `/overview` | Time series for appointments, revenue and occupancy |
+| GET | `/overview` | Time series for appointments, revenue and occupancy, plus the scope and the per-hospital rows |
+
+Both take an optional `hospitalId`. The scope is the caller's hospital, or the whole
+platform for a super administrator, who belongs to no hospital. A super administrator
+may narrow the view to one hospital with `hospitalId`; a hospital user may not name
+another hospital, and gets `403` if they try. `/overview` answers with a `scope`
+object (`kind`: `hospital` or `platform`) and, for a platform view, a `hospitals`
+array holding each hospital's own figures - the top-level `summary` is their total.
 
 ### Notifications - `/api/notifications`
 
